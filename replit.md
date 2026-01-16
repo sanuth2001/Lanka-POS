@@ -1,0 +1,58 @@
+# Sri Lanka Shops & Agents POS System
+
+## Overview
+
+A web-based Point of Sale (POS) system designed for Sri Lankan shops, distributors, and field agents. The system manages branches, agents, product inventory, invoice creation with LKR-based totals, and basic sales tracking. Built as a full-stack TypeScript application with a React frontend and Express backend.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight React router)
+- **State Management**: TanStack React Query for server state caching and synchronization
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS custom properties for theming
+- **Build Tool**: Vite for development and production builds
+
+**Design Pattern**: The frontend follows a task-oriented design approach prioritizing efficiency for repeated daily POS operations. Components are organized in a flat structure with UI primitives in `client/src/components/ui/` and page components in `client/src/pages/`.
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **API Style**: RESTful JSON API with `/api` prefix
+- **Database ORM**: Drizzle ORM with PostgreSQL dialect
+- **Schema Validation**: Zod with drizzle-zod for type-safe validation
+
+**Storage Pattern**: The application uses an abstracted storage interface (`IStorage`) with an in-memory implementation (`MemStorage`) that can be swapped for database-backed storage. This allows for easy testing and gradual migration to persistent storage.
+
+### Data Model
+The system manages four main entities:
+1. **Shops** - Business locations with name and city
+2. **Agents** - Field representatives linked to shops
+3. **Products** - Inventory items with price (LKR) and stock quantity
+4. **Sales/SaleItems** - Transaction records with invoice numbers and line items
+
+### Build System
+- Development: Vite dev server with HMR proxied through Express
+- Production: Vite builds static assets, esbuild bundles server code
+- The build script (`script/build.ts`) bundles specific dependencies to reduce cold start times
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database (configured via `DATABASE_URL` environment variable)
+- **Drizzle Kit**: Database migrations stored in `./migrations` directory
+
+### UI Framework Dependencies
+- **Radix UI**: Accessible component primitives (dialogs, selects, tooltips, etc.)
+- **Lucide React**: Icon library
+- **Embla Carousel**: Carousel component
+- **React Day Picker**: Calendar/date picker component
+- **Recharts**: Charting library for data visualization
+
+### Development Tools
+- **Replit Plugins**: Runtime error overlay, cartographer, and dev banner for Replit environment
+- **TypeScript**: Strict mode enabled with path aliases (`@/*` for client, `@shared/*` for shared code)
