@@ -84,12 +84,47 @@ export async function registerRoutes(
       }
       
       const updates: Record<string, unknown> = {};
-      if (req.body.name !== undefined) updates.name = req.body.name;
-      if (req.body.price !== undefined) updates.price = req.body.price;
-      if (req.body.stockQty !== undefined) updates.stockQty = req.body.stockQty;
-      if (req.body.stock_qty !== undefined) updates.stockQty = req.body.stock_qty;
-      if (req.body.image !== undefined) updates.image = req.body.image;
-      if (req.body.category !== undefined) updates.category = req.body.category;
+      
+      if (req.body.name !== undefined) {
+        if (typeof req.body.name !== 'string' || req.body.name.trim() === '') {
+          return res.status(400).json({ error: "Name must be a non-empty string" });
+        }
+        updates.name = req.body.name.trim();
+      }
+      
+      if (req.body.price !== undefined) {
+        const priceStr = String(req.body.price);
+        if (!/^-?\d+(\.\d+)?$/.test(priceStr)) {
+          return res.status(400).json({ error: "Price must be a valid number" });
+        }
+        const price = parseFloat(priceStr);
+        if (isNaN(price) || price < 0) {
+          return res.status(400).json({ error: "Price must be a valid positive number" });
+        }
+        updates.price = price;
+      }
+      
+      if (req.body.stockQty !== undefined || req.body.stock_qty !== undefined) {
+        const stockStr = String(req.body.stockQty ?? req.body.stock_qty);
+        if (!/^\d+$/.test(stockStr)) {
+          return res.status(400).json({ error: "Stock quantity must be a valid non-negative integer" });
+        }
+        const stockQty = parseInt(stockStr, 10);
+        if (isNaN(stockQty) || stockQty < 0) {
+          return res.status(400).json({ error: "Stock quantity must be a valid non-negative integer" });
+        }
+        updates.stockQty = stockQty;
+      }
+      
+      if (req.body.image !== undefined) {
+        updates.image = req.body.image || null;
+      }
+      
+      if (req.body.category !== undefined) {
+        updates.category = typeof req.body.category === 'string' && req.body.category.trim() 
+          ? req.body.category.trim() 
+          : null;
+      }
       
       const product = await storage.updateProduct(id, updates);
       if (!product) {

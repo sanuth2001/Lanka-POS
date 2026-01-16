@@ -108,14 +108,31 @@ export default function Inventory() {
     },
   });
 
+  const handleOpenAdd = () => {
+    setFormData(defaultFormData);
+    setIsAddDialogOpen(true);
+  };
+
+  const handleCloseAdd = (open: boolean) => {
+    if (!open) {
+      setFormData(defaultFormData);
+    }
+    setIsAddDialogOpen(open);
+  };
+
   const handleOpenEdit = (product: Product) => {
-    setEditingProduct(product);
     setFormData({
       name: product.name,
       price: product.price.toString(),
       stockQty: product.stockQty.toString(),
       category: product.category || "",
     });
+    setEditingProduct(product);
+  };
+
+  const handleCloseEdit = () => {
+    setFormData(defaultFormData);
+    setEditingProduct(null);
   };
 
   const handleSubmit = () => {
@@ -147,9 +164,9 @@ export default function Inventory() {
           <p className="text-sm text-muted-foreground">{products.length} products in stock</p>
         </div>
         
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <Dialog open={isAddDialogOpen} onOpenChange={handleCloseAdd}>
           <DialogTrigger asChild>
-            <Button data-testid="button-add-product" className="gap-2">
+            <Button data-testid="button-add-product" className="gap-2" onClick={handleOpenAdd}>
               <Plus className="w-4 h-4" />
               Add Product
             </Button>
@@ -306,7 +323,7 @@ export default function Inventory() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Dialog open={editingProduct?.id === product.id} onOpenChange={(open) => !open && setEditingProduct(null)}>
+                      <Dialog open={editingProduct?.id === product.id} onOpenChange={(open) => !open && handleCloseEdit()}>
                         <DialogTrigger asChild>
                           <Button
                             variant="ghost"
