@@ -62,11 +62,25 @@ export const saleItems = pgTable("sale_items", {
   qty: integer("qty").notNull(),
   unitPrice: real("unit_price").notNull(),
   lineTotal: real("line_total").notNull(),
+  isFreeItem: integer("is_free_item").default(0),
 });
 
 export const insertSaleItemSchema = createInsertSchema(saleItems).omit({ id: true });
 export type InsertSaleItem = z.infer<typeof insertSaleItemSchema>;
 export type SaleItem = typeof saleItems.$inferSelect;
+
+// Promotions table - Buy X Get Y Free
+export const promotions = pgTable("promotions", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  buyQty: integer("buy_qty").notNull(),
+  freeQty: integer("free_qty").notNull(),
+  isActive: integer("is_active").default(1),
+});
+
+export const insertPromotionSchema = createInsertSchema(promotions).omit({ id: true });
+export type InsertPromotion = z.infer<typeof insertPromotionSchema>;
+export type Promotion = typeof promotions.$inferSelect;
 
 // Request/Response types for API
 export interface CreateSaleRequest {
@@ -98,4 +112,10 @@ export interface LineItem {
   qty: number;
   unitPrice: number;
   lineTotal: number;
+  isFreeItem?: boolean;
+}
+
+// Promotion with product name for display
+export interface PromotionWithProduct extends Promotion {
+  productName: string;
 }

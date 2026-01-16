@@ -4,7 +4,8 @@ import type {
   Product, InsertProduct, 
   Sale, InsertSale,
   SaleItem, InsertSaleItem,
-  SaleWithDetails 
+  SaleWithDetails,
+  Promotion, InsertPromotion, PromotionWithProduct
 } from "@shared/schema";
 
 export interface IStorage {
@@ -36,6 +37,14 @@ export interface IStorage {
   // Sale Items
   createSaleItem(item: InsertSaleItem): Promise<SaleItem>;
   getSaleItems(saleId: number): Promise<SaleItem[]>;
+  
+  // Promotions
+  getPromotions(): Promise<PromotionWithProduct[]>;
+  getPromotion(id: number): Promise<Promotion | undefined>;
+  getPromotionByProduct(productId: number): Promise<Promotion | undefined>;
+  createPromotion(promotion: InsertPromotion): Promise<Promotion>;
+  updatePromotion(id: number, promotion: Partial<InsertPromotion>): Promise<Promotion | undefined>;
+  deletePromotion(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -44,12 +53,14 @@ export class MemStorage implements IStorage {
   private products: Map<number, Product>;
   private sales: Map<number, Sale>;
   private saleItems: Map<number, SaleItem>;
+  private promotions: Map<number, Promotion>;
   
   private shopIdCounter: number;
   private agentIdCounter: number;
   private productIdCounter: number;
   private saleIdCounter: number;
   private saleItemIdCounter: number;
+  private promotionIdCounter: number;
 
   constructor() {
     this.shops = new Map();
@@ -57,12 +68,14 @@ export class MemStorage implements IStorage {
     this.products = new Map();
     this.sales = new Map();
     this.saleItems = new Map();
+    this.promotions = new Map();
     
     this.shopIdCounter = 1;
     this.agentIdCounter = 1;
     this.productIdCounter = 1;
     this.saleIdCounter = 1;
     this.saleItemIdCounter = 1;
+    this.promotionIdCounter = 1;
     
     this.seedData();
   }
@@ -243,6 +256,60 @@ export class MemStorage implements IStorage {
 
   async getSaleItems(saleId: number): Promise<SaleItem[]> {
     return Array.from(this.saleItems.values()).filter(item => item.saleId === saleId);
+  }
+
+  // Promotions
+  async getPromotions(): Promise<PromotionWithProduct[]> {
+    const promos: PromotionWithProduct[] = [];
+    for (const promo of this.promotions.values()) {
+      const product = await this.getProduct(promo.productId);
+      promos.push({
+        ...promo,
+        productName: product?.name || "Unknown Product"
+      });
+    }
+    return promos;
+  }
+
+  async getPromotion(id: number): Promise<Promotion | undefined> {
+    return this.promotions.get(id);
+  }
+
+  async getPromotionByProduct(productId: number): Promise<Promotion | undefined> {
+    for (const promo of this.promotions.values()) {
+      if (promo.productId === productId && promo.isActive === 1) {
+        return promo;
+      }
+    }
+    return undefined;
+  }
+
+  async createPromotion(promotion: InsertPromotion): Promise<Promotion> {
+    const id = this.promotionIdCounter++;
+    const newPromotion: Promotion = { 
+      ...promotion, 
+      id,
+      isActive: promotion.isActive ?? 1
+    };
+    this.promotions.set(id, newPromotion);
+    return newPromotion;
+  }
+
+  async updatePromotion(id: number, updates: Partial<InsertPromotion>): Promise<Promotion | undefined> {
+    const promo = this.promotions.get(id);
+    if (!promo) return undefined;
+    
+    const updatedPromotion: Promotion = {
+      ...promo,
+      ...updates,
+      id
+    };
+    this.promotions.set(id, updatedPromotion);
+    return updatedPromotion;
+  }
+
+  async deletePromotion(id: number): Promise<boolean> {
+    return this.promotions.delete(id);
   }
 }
 

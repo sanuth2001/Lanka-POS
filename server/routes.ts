@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertProductSchema, type CreateSaleRequest, type CreateSaleResponse } from "@shared/schema";
+import { insertProductSchema, insertPromotionSchema, type CreateSaleRequest, type CreateSaleResponse } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(
@@ -267,6 +267,108 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error creating sale:", error);
       res.status(500).json({ error: "Failed to create sale" });
+    }
+  });
+
+  // Get all promotions
+  app.get("/api/promotions", async (_req, res) => {
+    try {
+      const promotions = await storage.getPromotions();
+      res.json(promotions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch promotions" });
+    }
+  });
+
+  // Get active promotion for a specific product
+  app.get("/api/promotions/product/:productId", async (req, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      if (isNaN(productId)) {
+        return res.status(400).json({ error: "Invalid product ID" });
+      }
+      const promotion = await storage.getPromotionByProduct(productId);
+      res.json(promotion || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch promotion" });
+    }
+  });
+
+  // Create new promotion
+  app.post("/api/promotions", async (req, res) => {
+    try {
+      const validatedData = insertPromotionSchema.parse({
+        productId: req.body.product_id ?? req.body.productId,
+        buyQty: req.body.buy_qty ?? req.body.buyQty,
+        freeQty: req.body.free_qty ?? req.body.freeQty,
+        isActive: req.body.is_active ?? req.body.isActive ?? 1,
+      });
+      
+      // Verify product exists
+      const product = await storage.getProduct(validatedData.productId);
+      if (!product) {
+        return res.status(400).json({ error: "Invalid product_id" });
+      }
+      
+      const promotion = await storage.createPromotion(validatedData);
+      res.status(201).json(promotion);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid promotion data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create promotion" });
+      }
+    }
+  });
+
+  // Update promotion
+  app.patch("/api/promotions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid promotion ID" });
+      }
+      
+      const updates: Record<string, unknown> = {};
+      
+      if (req.body.productId !== undefined || req.body.product_id !== undefined) {
+        updates.productId = req.body.productId ?? req.body.product_id;
+      }
+      if (req.body.buyQty !== undefined || req.body.buy_qty !== undefined) {
+        updates.buyQty = req.body.buyQty ?? req.body.buy_qty;
+      }
+      if (req.body.freeQty !== undefined || req.body.free_qty !== undefined) {
+        updates.freeQty = req.body.freeQty ?? req.body.free_qty;
+      }
+      if (req.body.isActive !== undefined || req.body.is_active !== undefined) {
+        updates.isActive = req.body.isActive ?? req.body.is_active;
+      }
+      
+      const promotion = await storage.updatePromotion(id, updates);
+      if (!promotion) {
+        return res.status(404).json({ error: "Promotion not found" });
+      }
+      res.json(promotion);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update promotion" });
+    }
+  });
+
+  // Delete promotion
+  app.delete("/api/promotions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid promotion ID" });
+      }
+      
+      const deleted = await storage.deletePromotion(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Promotion not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete promotion" });
     }
   });
 
