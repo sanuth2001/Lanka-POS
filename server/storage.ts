@@ -23,7 +23,10 @@ export interface IStorage {
   getProducts(): Promise<Product[]>;
   getProduct(id: number): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product | undefined>;
+  deleteProduct(id: number): Promise<boolean>;
   updateProductStock(id: number, qty: number): Promise<Product | undefined>;
+  getCategories(): Promise<string[]>;
   
   // Sales
   getSales(limit?: number): Promise<SaleWithDetails[]>;
@@ -77,13 +80,29 @@ export class MemStorage implements IStorage {
     this.agents.set(agent1.id, agent1);
     this.agents.set(agent2.id, agent2);
     
-    // Seed products
-    const product1: Product = { id: this.productIdCounter++, name: "Rice 5kg", price: 1200, stockQty: 50, image: "rice" };
-    const product2: Product = { id: this.productIdCounter++, name: "Sugar 1kg", price: 250, stockQty: 100, image: "sugar" };
-    const product3: Product = { id: this.productIdCounter++, name: "Milk Powder 400g", price: 950, stockQty: 40, image: "milk" };
-    this.products.set(product1.id, product1);
-    this.products.set(product2.id, product2);
-    this.products.set(product3.id, product3);
+    // Seed products with categories
+    const seedProducts: Array<Omit<Product, 'id'>> = [
+      { name: "Rice 5kg", price: 1200, stockQty: 50, image: "rice", category: "Groceries" },
+      { name: "Sugar 1kg", price: 250, stockQty: 100, image: "sugar", category: "Groceries" },
+      { name: "Milk Powder 400g", price: 950, stockQty: 40, image: "milk", category: "Dairy" },
+      { name: "Coconut Oil 1L", price: 850, stockQty: 30, image: null, category: "Groceries" },
+      { name: "Tea 200g", price: 320, stockQty: 80, image: null, category: "Beverages" },
+      { name: "Dhal 500g", price: 180, stockQty: 120, image: null, category: "Groceries" },
+      { name: "Flour 1kg", price: 220, stockQty: 60, image: null, category: "Groceries" },
+      { name: "Salt 1kg", price: 85, stockQty: 200, image: null, category: "Groceries" },
+      { name: "Butter 200g", price: 450, stockQty: 25, image: null, category: "Dairy" },
+      { name: "Cheese 250g", price: 680, stockQty: 15, image: null, category: "Dairy" },
+      { name: "Soap Bar", price: 95, stockQty: 150, image: null, category: "Household" },
+      { name: "Detergent 1kg", price: 420, stockQty: 45, image: null, category: "Household" },
+      { name: "Cooking Gas 12.5kg", price: 4500, stockQty: 10, image: null, category: "Household" },
+      { name: "Biscuits 200g", price: 180, stockQty: 90, image: null, category: "Snacks" },
+      { name: "Noodles Pack", price: 75, stockQty: 200, image: null, category: "Snacks" },
+    ];
+    
+    for (const p of seedProducts) {
+      const product: Product = { ...p, id: this.productIdCounter++ };
+      this.products.set(product.id, product);
+    }
   }
 
   // Shops
@@ -133,9 +152,33 @@ export class MemStorage implements IStorage {
 
   async createProduct(product: InsertProduct): Promise<Product> {
     const id = this.productIdCounter++;
-    const newProduct: Product = { ...product, id, image: product.image ?? null };
+    const newProduct: Product = { 
+      ...product, 
+      id, 
+      image: product.image ?? null,
+      category: product.category ?? null 
+    };
     this.products.set(id, newProduct);
     return newProduct;
+  }
+
+  async updateProduct(id: number, updates: Partial<InsertProduct>): Promise<Product | undefined> {
+    const product = this.products.get(id);
+    if (!product) return undefined;
+    
+    const updatedProduct: Product = {
+      ...product,
+      ...updates,
+      id,
+      image: updates.image !== undefined ? (updates.image ?? null) : product.image,
+      category: updates.category !== undefined ? (updates.category ?? null) : product.category,
+    };
+    this.products.set(id, updatedProduct);
+    return updatedProduct;
+  }
+
+  async deleteProduct(id: number): Promise<boolean> {
+    return this.products.delete(id);
   }
 
   async updateProductStock(id: number, qty: number): Promise<Product | undefined> {
@@ -144,6 +187,16 @@ export class MemStorage implements IStorage {
     product.stockQty = qty;
     this.products.set(id, product);
     return product;
+  }
+
+  async getCategories(): Promise<string[]> {
+    const categories = new Set<string>();
+    for (const product of this.products.values()) {
+      if (product.category) {
+        categories.add(product.category);
+      }
+    }
+    return Array.from(categories).sort();
   }
 
   // Sales

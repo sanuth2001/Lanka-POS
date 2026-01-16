@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Plus, Minus, Trash2, ShoppingCart, Receipt, Store, User, Package } from "lucide-react";
+import { Plus, Minus, Trash2, ShoppingCart, Receipt, Store, User, Package, Search, X } from "lucide-react";
 import type { Shop, Agent, Product, LineItem, CreateSaleResponse, SaleWithDetails } from "@shared/schema";
 
 import riceImage from "@assets/generated_images/rice_5kg_product_image.png";
@@ -36,6 +37,8 @@ export default function POS() {
   const [selectedShopId, setSelectedShopId] = useState<string>("");
   const [selectedAgentId, setSelectedAgentId] = useState<string>("");
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const { data: shops = [], isLoading: shopsLoading } = useQuery<Shop[]>({
     queryKey: ['/api/shops'],
@@ -53,9 +56,19 @@ export default function POS() {
     queryKey: ['/api/sales'],
   });
 
+  const { data: categories = [] } = useQuery<string[]>({
+    queryKey: ['/api/categories'],
+  });
+
   const filteredAgents = selectedShopId 
     ? agents.filter(a => a.shopId === parseInt(selectedShopId))
     : agents;
+
+  const filteredProducts = products.filter(product => {
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = categoryFilter === "all" || product.category === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
 
   const createSaleMutation = useMutation({
     mutationFn: async () => {
@@ -205,25 +218,8 @@ export default function POS() {
   const isLoading = shopsLoading || agentsLoading || productsLoading;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="sticky top-0 z-50 bg-card border-b border-card-border">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-primary flex items-center justify-center">
-              <ShoppingCart className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-foreground">POS System</h1>
-              <p className="text-xs text-muted-foreground">Sri Lanka Shops & Agents</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground font-mono">
-            <span>{getCurrentDate()}</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 flex flex-col lg:flex-row max-w-7xl mx-auto w-full">
+    <div className="h-full bg-background flex flex-col">
+      <main className="flex-1 flex flex-col lg:flex-row w-full overflow-hidden">
         <div className="flex-1 p-4 flex flex-col gap-4 overflow-auto">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -276,19 +272,58 @@ export default function POS() {
             </div>
           </div>
 
-          <div className="flex-1">
-            <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-1.5 mb-3">
-              <Package className="w-3.5 h-3.5" />
-              Tap to Add Products
-            </Label>
+          <div className="flex-1 flex flex-col">
+            <div className="flex flex-col sm:flex-row gap-2 mb-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  data-testid="input-search-pos"
+                  placeholder="Search products..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-10"
+                />
+                {searchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger data-testid="select-pos-category" className="w-full sm:w-40 h-10">
+                  <SelectValue placeholder="All" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem key={category} value={category}>{category}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="text-xs text-muted-foreground mb-2">
+              {filteredProducts.length} of {products.length} products
+            </div>
             
             {productsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
               </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Package className="w-12 h-12 text-muted-foreground/50 mb-3" />
+                <p className="text-muted-foreground">No products found</p>
+                <p className="text-xs text-muted-foreground/70">Try adjusting your search or filter</p>
+              </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {products.map((product) => {
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-auto flex-1">
+                {filteredProducts.map((product) => {
                   const itemInCart = lineItems.find(item => item.productId === product.id);
                   const imageKey = product.image || '';
                   const imageSrc = productImages[imageKey];

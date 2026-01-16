@@ -32,6 +32,7 @@ export const products = pgTable("products", {
   price: real("price").notNull(),
   stockQty: integer("stock_qty").notNull(),
   image: text("image"),
+  category: text("category"),
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({ id: true });

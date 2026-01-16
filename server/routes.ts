@@ -44,6 +44,16 @@ export async function registerRoutes(
     }
   });
 
+  // Get all categories
+  app.get("/api/categories", async (_req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch categories" });
+    }
+  });
+
   // Create new product
   app.post("/api/products", async (req, res) => {
     try {
@@ -51,6 +61,8 @@ export async function registerRoutes(
         name: req.body.name,
         price: req.body.price,
         stockQty: req.body.stock_qty ?? req.body.stockQty,
+        image: req.body.image,
+        category: req.body.category,
       });
       const product = await storage.createProduct(validatedData);
       res.status(201).json(product);
@@ -60,6 +72,50 @@ export async function registerRoutes(
       } else {
         res.status(500).json({ error: "Failed to create product" });
       }
+    }
+  });
+
+  // Update product
+  app.patch("/api/products/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid product ID" });
+      }
+      
+      const updates: Record<string, unknown> = {};
+      if (req.body.name !== undefined) updates.name = req.body.name;
+      if (req.body.price !== undefined) updates.price = req.body.price;
+      if (req.body.stockQty !== undefined) updates.stockQty = req.body.stockQty;
+      if (req.body.stock_qty !== undefined) updates.stockQty = req.body.stock_qty;
+      if (req.body.image !== undefined) updates.image = req.body.image;
+      if (req.body.category !== undefined) updates.category = req.body.category;
+      
+      const product = await storage.updateProduct(id, updates);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update product" });
+    }
+  });
+
+  // Delete product
+  app.delete("/api/products/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid product ID" });
+      }
+      
+      const deleted = await storage.deleteProduct(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete product" });
     }
   });
 
