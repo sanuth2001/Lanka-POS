@@ -29,11 +29,12 @@ Preferred communication style: Simple, everyday language.
 **Storage Pattern**: The application uses an abstracted storage interface (`IStorage`) with an in-memory implementation (`MemStorage`) that can be swapped for database-backed storage. This allows for easy testing and gradual migration to persistent storage.
 
 ### Data Model
-The system manages four main entities:
+The system manages the following entities:
 1. **Shops** - Business locations with name and city
 2. **Agents** - Field representatives linked to shops
-3. **Products** - Inventory items with price (LKR), stock quantity, optional image key, and category
-4. **Sales/SaleItems** - Transaction records with invoice numbers and line items
+3. **Products** - Inventory items with cost price (buying), selling price (LKR), stock quantity, optional image key, and category
+4. **Sales/SaleItems** - Transaction records with invoice numbers and line items (including cost price at time of sale)
+5. **Promotions** - "Buy X Get Y Free" promotional rules linked to products
 
 ### Key Features
 - **Touch-Optimized POS Interface** - Large tappable product cards (140px+), category tabs for one-tap filtering, bulk quantity input dialog
@@ -43,8 +44,11 @@ The system manages four main entities:
 - **Quick Price Update** - Tap any price in inventory to quickly update it (for daily price changes)
 - **Category Dropdown** - Easy category selection when adding/editing products
 - **Product Search & Filtering** - Search bar and category filter to handle 500+ products efficiently
-- **Inventory Management** - Full CRUD operations for products with low stock alerts
-- **Sidebar Navigation** - Easy switching between POS, Dashboard, and Inventory pages
+- **Inventory Management** - Full CRUD operations for products with low stock alerts, cost price tracking
+- **Profit Report** - View total revenue, cost, profit and margin from sales with per-product breakdown
+- **Promotions System** - "Buy X Get Y Free" promotional deals with auto-application at checkout
+- **Stock Overview** - Visual stock level indicators with color-coded status
+- **Sidebar Navigation** - Easy switching between POS, Dashboard, Stock Overview, Promotions, Profit Report, and Inventory pages
 
 ### Build System
 - Development: Vite dev server with HMR proxied through Express
