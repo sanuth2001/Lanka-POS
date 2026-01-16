@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Plus, Minus, Trash2, ShoppingCart, Receipt, Store, User, Package, Search, X, Check } from "lucide-react";
-import type { Shop, Agent, Product, LineItem, CreateSaleResponse, SaleWithDetails } from "@shared/schema";
+import { Plus, Minus, Trash2, ShoppingCart, Receipt, Store, User, Package, Search, X, Check, Gift } from "lucide-react";
+import type { Shop, Agent, Product, LineItem, CreateSaleResponse, SaleWithDetails, PromotionWithProduct } from "@shared/schema";
 
 import riceImage from "@assets/generated_images/rice_5kg_product_image.png";
 import sugarImage from "@assets/generated_images/sugar_1kg_product_image.png";
@@ -57,6 +57,41 @@ export default function POS() {
     queryKey: ['/api/categories'],
   });
 
+  const { data: promotions = [] } = useQuery<PromotionWithProduct[]>({
+    queryKey: ['/api/promotions'],
+  });
+
+  // Get active promotions by product ID
+  const getPromoForProduct = (productId: number): PromotionWithProduct | undefined => {
+    return promotions.find(p => p.productId === productId && p.isActive === 1);
+  };
+
+  // Calculate free items based on promotions
+  const calculateFreeItems = (items: LineItem[]): LineItem[] => {
+    const freeItems: LineItem[] = [];
+    
+    for (const item of items) {
+      if (item.isFreeItem) continue; // Skip items that are already free
+      
+      const promo = getPromoForProduct(item.productId);
+      if (promo && item.qty >= promo.buyQty) {
+        const freeCount = Math.floor(item.qty / promo.buyQty) * promo.freeQty;
+        if (freeCount > 0) {
+          freeItems.push({
+            productId: item.productId,
+            productName: item.productName + " (FREE)",
+            qty: freeCount,
+            unitPrice: 0,
+            lineTotal: 0,
+            isFreeItem: true,
+          });
+        }
+      }
+    }
+    
+    return freeItems;
+  };
+
   const filteredAgents = selectedShopId 
     ? agents.filter(a => a.shopId === parseInt(selectedShopId))
     : agents;
@@ -69,14 +104,27 @@ export default function POS() {
 
   const createSaleMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
-        shop_id: parseInt(selectedShopId),
-        agent_id: parseInt(selectedAgentId),
-        items: lineItems.map(item => ({
+      // Include both regular items and free items in the sale
+      const freeItems = calculateFreeItems(lineItems);
+      const allItems = [
+        ...lineItems.map(item => ({
           product_id: item.productId,
           qty: item.qty,
           unit_price: item.unitPrice,
+          is_free_item: 0,
         })),
+        ...freeItems.map(item => ({
+          product_id: item.productId,
+          qty: item.qty,
+          unit_price: 0,
+          is_free_item: 1,
+        })),
+      ];
+      
+      const payload = {
+        shop_id: parseInt(selectedShopId),
+        agent_id: parseInt(selectedAgentId),
+        items: allItems,
       };
       const response = await apiRequest('POST', '/api/sales', payload);
       return await response.json() as CreateSaleResponse;
@@ -213,8 +261,10 @@ export default function POS() {
     createSaleMutation.mutate();
   };
 
+  const freeItemsForDisplay = calculateFreeItems(lineItems);
   const totalAmount = lineItems.reduce((sum, item) => sum + item.lineTotal, 0);
   const totalItems = lineItems.reduce((sum, item) => sum + item.qty, 0);
+  const totalFreeItems = freeItemsForDisplay.reduce((sum, item) => sum + item.qty, 0);
   const isLoading = shopsLoading || agentsLoading || productsLoading;
 
   return (
@@ -404,69 +454,117 @@ export default function POS() {
             </div>
           ) : (
             <div className="space-y-2">
-              {lineItems.map((item) => (
-                <div 
-                  key={item.productId}
-                  className="flex items-center gap-2 p-3 rounded-xl bg-background border border-border"
-                  data-testid={`row-line-item-${item.productId}`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm text-foreground truncate">{item.productName}</p>
-                    <p className="text-xs text-muted-foreground font-mono">
-                      Rs.{formatCurrency(item.unitPrice)}
-                    </p>
-                  </div>
-                  
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => handleDecrementQty(item.productId)}
-                      className="h-10 w-10 rounded-full"
-                      data-testid={`button-decrement-${item.productId}`}
-                    >
-                      <Minus className="w-4 h-4" />
-                    </Button>
-                    <button
-                      onClick={() => handleOpenQtyDialog(item)}
-                      className="w-12 h-10 text-center font-mono font-bold text-base bg-muted rounded-lg hover-elevate"
-                      data-testid={`button-qty-${item.productId}`}
-                    >
-                      {item.qty}
-                    </button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => handleIncrementQty(item.productId)}
-                      className="h-10 w-10 rounded-full"
-                      data-testid={`button-increment-${item.productId}`}
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  
-                  <div className="w-20 text-right">
-                    <p className="font-mono font-bold text-sm text-foreground">
-                      {formatCurrency(item.lineTotal)}
-                    </p>
-                  </div>
-                  
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleRemoveItem(item.productId)}
-                    className="h-10 w-10 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    data-testid={`button-remove-item-${item.productId}`}
+              {lineItems.map((item) => {
+                const promo = getPromoForProduct(item.productId);
+                return (
+                  <div 
+                    key={item.productId}
+                    className="flex items-center gap-2 p-3 rounded-xl bg-background border border-border"
+                    data-testid={`row-line-item-${item.productId}`}
                   >
-                    <Trash2 className="w-5 h-5" />
-                  </Button>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm text-foreground truncate">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        Rs.{formatCurrency(item.unitPrice)}
+                        {promo && (
+                          <span className="ml-2 text-emerald-600">
+                            (Buy {promo.buyQty} = {promo.freeQty} free)
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => handleDecrementQty(item.productId)}
+                        className="h-10 w-10 rounded-full"
+                        data-testid={`button-decrement-${item.productId}`}
+                      >
+                        <Minus className="w-4 h-4" />
+                      </Button>
+                      <button
+                        onClick={() => handleOpenQtyDialog(item)}
+                        className="w-12 h-10 text-center font-mono font-bold text-base bg-muted rounded-lg hover-elevate"
+                        data-testid={`button-qty-${item.productId}`}
+                      >
+                        {item.qty}
+                      </button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => handleIncrementQty(item.productId)}
+                        className="h-10 w-10 rounded-full"
+                        data-testid={`button-increment-${item.productId}`}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    
+                    <div className="w-20 text-right">
+                      <p className="font-mono font-bold text-sm text-foreground">
+                        {formatCurrency(item.lineTotal)}
+                      </p>
+                    </div>
+                    
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveItem(item.productId)}
+                      className="h-10 w-10 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      data-testid={`button-remove-item-${item.productId}`}
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </Button>
+                  </div>
+                );
+              })}
+              
+              {freeItemsForDisplay.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-dashed border-emerald-500/50">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Gift className="w-4 h-4 text-emerald-600" />
+                    <span className="text-sm font-medium text-emerald-600">Free Items</span>
+                  </div>
+                  {freeItemsForDisplay.map((item, idx) => (
+                    <div 
+                      key={`free-${item.productId}-${idx}`}
+                      className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"
+                      data-testid={`row-free-item-${item.productId}`}
+                    >
+                      <Gift className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-foreground truncate">{item.productName}</p>
+                      </div>
+                      <div className="w-12 text-center font-mono font-bold text-base text-emerald-600">
+                        x{item.qty}
+                      </div>
+                      <div className="w-20 text-right">
+                        <p className="font-mono font-bold text-sm text-emerald-600">
+                          Rs.0.00
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
         </div>
         
         <div className="p-4 border-t border-border bg-muted/30">
+          {totalFreeItems > 0 && (
+            <div className="flex items-center justify-between mb-2 text-emerald-600">
+              <span className="text-sm font-medium flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                Free Items
+              </span>
+              <span className="font-mono font-bold" data-testid="text-free-items-count">
+                +{totalFreeItems} FREE
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between mb-4">
             <span className="text-base font-medium text-muted-foreground">Total</span>
             <span className="text-3xl font-bold font-mono text-foreground" data-testid="text-total-amount">

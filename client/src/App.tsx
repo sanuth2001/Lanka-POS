@@ -14,17 +14,19 @@ import {
   SidebarProvider,
   SidebarTrigger
 } from "@/components/ui/sidebar";
-import { ShoppingCart, Package, LayoutDashboard, Boxes } from "lucide-react";
+import { ShoppingCart, Package, LayoutDashboard, Boxes, Gift } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import POS from "@/pages/pos";
 import Inventory from "@/pages/inventory";
 import Dashboard from "@/pages/dashboard";
 import InventoryDashboard from "@/pages/inventory-dashboard";
+import Promotions from "@/pages/promotions";
 
 const navItems = [
   { title: "Point of Sale", url: "/", icon: ShoppingCart },
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Stock Overview", url: "/stock", icon: Boxes },
+  { title: "Promotions", url: "/promotions", icon: Gift },
   { title: "Inventory", url: "/inventory", icon: Package },
 ];
 
@@ -72,6 +74,7 @@ function Router() {
       <Route path="/" component={POS} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/stock" component={InventoryDashboard} />
+      <Route path="/promotions" component={Promotions} />
       <Route path="/inventory" component={Inventory} />
       <Route component={NotFound} />
     </Switch>

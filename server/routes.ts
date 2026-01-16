@@ -201,26 +201,40 @@ export async function registerRoutes(
       }
       
       // Calculate total and validate stock
+      // Aggregate quantities by product (including free items)
+      const productQtyMap = new Map<number, number>();
       let totalAmount = 0;
-      const productUpdates: Array<{ productId: number; newStock: number }> = [];
       
       for (const item of body.items) {
-        const product = await storage.getProduct(item.product_id);
+        const isFreeItem = (item as { is_free_item?: number }).is_free_item ?? 0;
+        const currentQty = productQtyMap.get(item.product_id) || 0;
+        productQtyMap.set(item.product_id, currentQty + item.qty);
+        
+        // Only add to total for non-free items
+        if (!isFreeItem) {
+          const lineTotal = item.qty * item.unit_price;
+          totalAmount += lineTotal;
+        }
+      }
+      
+      // Validate stock for all products (including free items)
+      const productUpdates: Array<{ productId: number; newStock: number }> = [];
+      
+      for (const [productId, totalQty] of productQtyMap.entries()) {
+        const product = await storage.getProduct(productId);
         if (!product) {
-          return res.status(400).json({ error: `Invalid product_id: ${item.product_id}` });
+          return res.status(400).json({ error: `Invalid product_id: ${productId}` });
         }
         
-        if (product.stockQty < item.qty) {
+        if (product.stockQty < totalQty) {
           return res.status(400).json({ 
-            error: `Insufficient stock for ${product.name}. Available: ${product.stockQty}, Requested: ${item.qty}` 
+            error: `Insufficient stock for ${product.name}. Available: ${product.stockQty}, Requested: ${totalQty}` 
           });
         }
         
-        const lineTotal = item.qty * item.unit_price;
-        totalAmount += lineTotal;
         productUpdates.push({
-          productId: item.product_id,
-          newStock: product.stockQty - item.qty,
+          productId,
+          newStock: product.stockQty - totalQty,
         });
       }
       
@@ -243,12 +257,14 @@ export async function registerRoutes(
       // Create sale items and deduct stock
       for (const item of body.items) {
         const lineTotal = item.qty * item.unit_price;
+        const isFreeItem = (item as { is_free_item?: number }).is_free_item ?? 0;
         await storage.createSaleItem({
           saleId: sale.id,
           productId: item.product_id,
           qty: item.qty,
           unitPrice: item.unit_price,
           lineTotal,
+          isFreeItem,
         });
       }
       

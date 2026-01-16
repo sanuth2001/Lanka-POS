@@ -249,7 +249,11 @@ export class MemStorage implements IStorage {
   // Sale Items
   async createSaleItem(item: InsertSaleItem): Promise<SaleItem> {
     const id = this.saleItemIdCounter++;
-    const newItem: SaleItem = { ...item, id };
+    const newItem: SaleItem = { 
+      ...item, 
+      id,
+      isFreeItem: item.isFreeItem ?? null
+    };
     this.saleItems.set(id, newItem);
     return newItem;
   }
