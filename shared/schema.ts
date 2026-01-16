@@ -44,6 +44,7 @@ export const sales = pgTable("sales", {
   id: serial("id").primaryKey(),
   invoiceNo: text("invoice_no").notNull(),
   date: text("date").notNull(),
+  timestamp: text("timestamp").notNull(),
   shopId: integer("shop_id").notNull(),
   agentId: integer("agent_id").notNull(),
   totalAmount: real("total_amount").notNull(),
@@ -88,6 +89,7 @@ export interface CreateSaleResponse {
 export interface SaleWithDetails extends Sale {
   shopName: string;
   agentName: string;
+  timestamp: string;
 }
 
 export interface LineItem {

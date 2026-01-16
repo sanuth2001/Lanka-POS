@@ -164,6 +164,20 @@ export async function registerRoutes(
     }
   });
 
+  // Get sale items for a specific sale
+  app.get("/api/sales/:id/items", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid sale ID" });
+      }
+      const items = await storage.getSaleItems(id);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch sale items" });
+    }
+  });
+
   // Create new sale
   app.post("/api/sales", async (req, res) => {
     try {
@@ -210,14 +224,17 @@ export async function registerRoutes(
         });
       }
       
-      // Generate invoice number
+      // Generate invoice number and timestamp
+      const now = new Date();
       const invoiceNo = `INV-${Date.now()}`;
-      const date = new Date().toISOString().split('T')[0];
+      const date = now.toISOString().split('T')[0];
+      const timestamp = now.toISOString();
       
       // Create sale
       const sale = await storage.createSale({
         invoiceNo,
         date,
+        timestamp,
         shopId: body.shop_id,
         agentId: body.agent_id,
         totalAmount,

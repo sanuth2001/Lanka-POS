@@ -224,7 +224,11 @@ export class MemStorage implements IStorage {
 
   async createSale(sale: InsertSale): Promise<Sale> {
     const id = this.saleIdCounter++;
-    const newSale: Sale = { ...sale, id };
+    const newSale: Sale = { 
+      ...sale, 
+      id,
+      timestamp: sale.timestamp || new Date().toISOString()
+    };
     this.sales.set(id, newSale);
     return newSale;
   }
