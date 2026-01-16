@@ -78,9 +78,9 @@ export class MemStorage implements IStorage {
     this.agents.set(agent2.id, agent2);
     
     // Seed products
-    const product1: Product = { id: this.productIdCounter++, name: "Rice 5kg", price: 1200, stockQty: 50 };
-    const product2: Product = { id: this.productIdCounter++, name: "Sugar 1kg", price: 250, stockQty: 100 };
-    const product3: Product = { id: this.productIdCounter++, name: "Milk Powder 400g", price: 950, stockQty: 40 };
+    const product1: Product = { id: this.productIdCounter++, name: "Rice 5kg", price: 1200, stockQty: 50, image: "rice" };
+    const product2: Product = { id: this.productIdCounter++, name: "Sugar 1kg", price: 250, stockQty: 100, image: "sugar" };
+    const product3: Product = { id: this.productIdCounter++, name: "Milk Powder 400g", price: 950, stockQty: 40, image: "milk" };
     this.products.set(product1.id, product1);
     this.products.set(product2.id, product2);
     this.products.set(product3.id, product3);
@@ -133,7 +133,7 @@ export class MemStorage implements IStorage {
 
   async createProduct(product: InsertProduct): Promise<Product> {
     const id = this.productIdCounter++;
-    const newProduct: Product = { ...product, id };
+    const newProduct: Product = { ...product, id, image: product.image ?? null };
     this.products.set(id, newProduct);
     return newProduct;
   }
