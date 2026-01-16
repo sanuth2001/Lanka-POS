@@ -93,23 +93,23 @@ export class MemStorage implements IStorage {
     this.agents.set(agent1.id, agent1);
     this.agents.set(agent2.id, agent2);
     
-    // Seed products with categories
+    // Seed products with categories and cost prices
     const seedProducts: Array<Omit<Product, 'id'>> = [
-      { name: "Rice 5kg", price: 1200, stockQty: 50, image: "rice", category: "Groceries" },
-      { name: "Sugar 1kg", price: 250, stockQty: 100, image: "sugar", category: "Groceries" },
-      { name: "Milk Powder 400g", price: 950, stockQty: 40, image: "milk", category: "Dairy" },
-      { name: "Coconut Oil 1L", price: 850, stockQty: 30, image: null, category: "Groceries" },
-      { name: "Tea 200g", price: 320, stockQty: 80, image: null, category: "Beverages" },
-      { name: "Dhal 500g", price: 180, stockQty: 120, image: null, category: "Groceries" },
-      { name: "Flour 1kg", price: 220, stockQty: 60, image: null, category: "Groceries" },
-      { name: "Salt 1kg", price: 85, stockQty: 200, image: null, category: "Groceries" },
-      { name: "Butter 200g", price: 450, stockQty: 25, image: null, category: "Dairy" },
-      { name: "Cheese 250g", price: 680, stockQty: 15, image: null, category: "Dairy" },
-      { name: "Soap Bar", price: 95, stockQty: 150, image: null, category: "Household" },
-      { name: "Detergent 1kg", price: 420, stockQty: 45, image: null, category: "Household" },
-      { name: "Cooking Gas 12.5kg", price: 4500, stockQty: 10, image: null, category: "Household" },
-      { name: "Biscuits 200g", price: 180, stockQty: 90, image: null, category: "Snacks" },
-      { name: "Noodles Pack", price: 75, stockQty: 200, image: null, category: "Snacks" },
+      { name: "Rice 5kg", price: 1200, costPrice: 1050, stockQty: 50, image: "rice", category: "Groceries" },
+      { name: "Sugar 1kg", price: 250, costPrice: 210, stockQty: 100, image: "sugar", category: "Groceries" },
+      { name: "Milk Powder 400g", price: 950, costPrice: 820, stockQty: 40, image: "milk", category: "Dairy" },
+      { name: "Coconut Oil 1L", price: 850, costPrice: 720, stockQty: 30, image: null, category: "Groceries" },
+      { name: "Tea 200g", price: 320, costPrice: 260, stockQty: 80, image: null, category: "Beverages" },
+      { name: "Dhal 500g", price: 180, costPrice: 145, stockQty: 120, image: null, category: "Groceries" },
+      { name: "Flour 1kg", price: 220, costPrice: 175, stockQty: 60, image: null, category: "Groceries" },
+      { name: "Salt 1kg", price: 85, costPrice: 60, stockQty: 200, image: null, category: "Groceries" },
+      { name: "Butter 200g", price: 450, costPrice: 380, stockQty: 25, image: null, category: "Dairy" },
+      { name: "Cheese 250g", price: 680, costPrice: 580, stockQty: 15, image: null, category: "Dairy" },
+      { name: "Soap Bar", price: 95, costPrice: 72, stockQty: 150, image: null, category: "Household" },
+      { name: "Detergent 1kg", price: 420, costPrice: 350, stockQty: 45, image: null, category: "Household" },
+      { name: "Cooking Gas 12.5kg", price: 4500, costPrice: 4100, stockQty: 10, image: null, category: "Household" },
+      { name: "Biscuits 200g", price: 180, costPrice: 140, stockQty: 90, image: null, category: "Snacks" },
+      { name: "Noodles Pack", price: 75, costPrice: 55, stockQty: 200, image: null, category: "Snacks" },
     ];
     
     for (const p of seedProducts) {
@@ -168,6 +168,7 @@ export class MemStorage implements IStorage {
     const newProduct: Product = { 
       ...product, 
       id, 
+      costPrice: product.costPrice ?? null,
       image: product.image ?? null,
       category: product.category ?? null 
     };
@@ -183,6 +184,7 @@ export class MemStorage implements IStorage {
       ...product,
       ...updates,
       id,
+      costPrice: updates.costPrice !== undefined ? (updates.costPrice ?? null) : product.costPrice,
       image: updates.image !== undefined ? (updates.image ?? null) : product.image,
       category: updates.category !== undefined ? (updates.category ?? null) : product.category,
     };
@@ -252,6 +254,7 @@ export class MemStorage implements IStorage {
     const newItem: SaleItem = { 
       ...item, 
       id,
+      costPrice: item.costPrice ?? null,
       isFreeItem: item.isFreeItem ?? null
     };
     this.saleItems.set(id, newItem);

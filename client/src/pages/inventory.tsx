@@ -21,6 +21,7 @@ function formatCurrency(amount: number): string {
 interface ProductFormData {
   name: string;
   price: string;
+  costPrice: string;
   stockQty: string;
   category: string;
 }
@@ -28,6 +29,7 @@ interface ProductFormData {
 const defaultFormData: ProductFormData = {
   name: "",
   price: "",
+  costPrice: "",
   stockQty: "",
   category: "",
 };
@@ -61,6 +63,7 @@ export default function Inventory() {
       const response = await apiRequest('POST', '/api/products', {
         name: data.name,
         price: parseFloat(data.price),
+        costPrice: data.costPrice ? parseFloat(data.costPrice) : null,
         stockQty: parseInt(data.stockQty),
         category: data.category || null,
       });
@@ -83,6 +86,7 @@ export default function Inventory() {
       const payload: Record<string, unknown> = {};
       if (data.name) payload.name = data.name;
       if (data.price) payload.price = parseFloat(data.price);
+      if (data.costPrice !== undefined) payload.costPrice = data.costPrice ? parseFloat(data.costPrice) : null;
       if (data.stockQty) payload.stockQty = parseInt(data.stockQty);
       if (data.category !== undefined) payload.category = data.category || null;
       
@@ -131,6 +135,7 @@ export default function Inventory() {
     setFormData({
       name: product.name,
       price: product.price.toString(),
+      costPrice: product.costPrice?.toString() || "",
       stockQty: product.stockQty.toString(),
       category: product.category || "",
     });
@@ -189,27 +194,38 @@ export default function Inventory() {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>Price (LKR) *</Label>
+          <Label>Cost Price (LKR)</Label>
+          <Input
+            data-testid={isEdit ? "input-edit-product-cost" : "input-product-cost"}
+            type="number"
+            value={formData.costPrice}
+            onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
+            placeholder="Buying price"
+            className="h-12 text-base"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Sell Price (LKR) *</Label>
           <Input
             data-testid={isEdit ? "input-edit-product-price" : "input-product-price"}
             type="number"
             value={formData.price}
             onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-            placeholder="0.00"
+            placeholder="Selling price"
             className="h-12 text-base"
           />
         </div>
-        <div className="space-y-2">
-          <Label>Stock Qty *</Label>
-          <Input
-            data-testid={isEdit ? "input-edit-product-stock" : "input-product-stock"}
-            type="number"
-            value={formData.stockQty}
-            onChange={(e) => setFormData({ ...formData, stockQty: e.target.value })}
-            placeholder="0"
-            className="h-12 text-base"
-          />
-        </div>
+      </div>
+      <div className="space-y-2">
+        <Label>Stock Qty *</Label>
+        <Input
+          data-testid={isEdit ? "input-edit-product-stock" : "input-product-stock"}
+          type="number"
+          value={formData.stockQty}
+          onChange={(e) => setFormData({ ...formData, stockQty: e.target.value })}
+          placeholder="0"
+          className="h-12 text-base"
+        />
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -366,7 +382,9 @@ export default function Inventory() {
                 <tr>
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Product</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground hidden sm:table-cell">Category</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Price</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground hidden md:table-cell">Cost</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sell</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground hidden lg:table-cell">Profit</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stock</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actions</th>
                 </tr>
@@ -380,6 +398,11 @@ export default function Inventory() {
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <span className="text-sm text-muted-foreground">{product.category || "—"}</span>
                     </td>
+                    <td className="px-4 py-3 text-right hidden md:table-cell">
+                      <span className="font-mono text-sm text-muted-foreground">
+                        {product.costPrice ? `Rs.${formatCurrency(product.costPrice)}` : "—"}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => setQuickPriceEdit({ id: product.id, price: product.price.toString() })}
@@ -388,6 +411,15 @@ export default function Inventory() {
                       >
                         Rs.{formatCurrency(product.price)}
                       </button>
+                    </td>
+                    <td className="px-4 py-3 text-right hidden lg:table-cell">
+                      {product.costPrice ? (
+                        <span className="font-mono text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                          Rs.{formatCurrency(product.price - product.costPrice)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span className={`font-mono text-sm font-semibold ${product.stockQty < 10 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>

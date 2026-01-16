@@ -60,6 +60,7 @@ export async function registerRoutes(
       const validatedData = insertProductSchema.parse({
         name: req.body.name,
         price: req.body.price,
+        costPrice: req.body.cost_price ?? req.body.costPrice ?? null,
         stockQty: req.body.stock_qty ?? req.body.stockQty,
         image: req.body.image,
         category: req.body.category,
@@ -124,6 +125,23 @@ export async function registerRoutes(
         updates.category = typeof req.body.category === 'string' && req.body.category.trim() 
           ? req.body.category.trim() 
           : null;
+      }
+      
+      if (req.body.costPrice !== undefined || req.body.cost_price !== undefined) {
+        const costPriceVal = req.body.costPrice ?? req.body.cost_price;
+        if (costPriceVal !== null && costPriceVal !== undefined) {
+          const costPriceStr = String(costPriceVal);
+          if (!/^-?\d+(\.\d+)?$/.test(costPriceStr)) {
+            return res.status(400).json({ error: "Cost price must be a valid number" });
+          }
+          const costPrice = parseFloat(costPriceStr);
+          if (isNaN(costPrice) || costPrice < 0) {
+            return res.status(400).json({ error: "Cost price must be a valid positive number" });
+          }
+          updates.costPrice = costPrice;
+        } else {
+          updates.costPrice = null;
+        }
       }
       
       const product = await storage.updateProduct(id, updates);
@@ -256,6 +274,7 @@ export async function registerRoutes(
       
       // Create sale items and deduct stock
       for (const item of body.items) {
+        const product = await storage.getProduct(item.product_id);
         const lineTotal = item.qty * item.unit_price;
         const isFreeItem = (item as { is_free_item?: number }).is_free_item ?? 0;
         await storage.createSaleItem({
@@ -263,6 +282,7 @@ export async function registerRoutes(
           productId: item.product_id,
           qty: item.qty,
           unitPrice: item.unit_price,
+          costPrice: product?.costPrice ?? null,
           lineTotal,
           isFreeItem,
         });
@@ -385,6 +405,78 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete promotion" });
+    }
+  });
+
+  // Get profit report
+  app.get("/api/profit-report", async (_req, res) => {
+    try {
+      const sales = await storage.getSales(100);
+      const products = await storage.getProducts();
+      const productMap = new Map(products.map(p => [p.id, p]));
+      
+      let totalRevenue = 0;
+      let totalCost = 0;
+      let totalProfit = 0;
+      const productProfits: Array<{
+        productId: number;
+        productName: string;
+        qtySold: number;
+        revenue: number;
+        cost: number;
+        profit: number;
+      }> = [];
+      const productProfitMap = new Map<number, typeof productProfits[0]>();
+      
+      // Calculate profit from each sale item
+      for (const sale of sales) {
+        const items = await storage.getSaleItems(sale.id);
+        for (const item of items) {
+          const product = productMap.get(item.productId);
+          if (!product) continue;
+          
+          const revenue = item.isFreeItem ? 0 : item.lineTotal;
+          const cost = (item.costPrice ?? product.costPrice ?? 0) * item.qty;
+          const profit = revenue - cost;
+          
+          totalRevenue += revenue;
+          totalCost += cost;
+          totalProfit += profit;
+          
+          // Aggregate by product
+          const existing = productProfitMap.get(item.productId);
+          if (existing) {
+            existing.qtySold += item.qty;
+            existing.revenue += revenue;
+            existing.cost += cost;
+            existing.profit += profit;
+          } else {
+            productProfitMap.set(item.productId, {
+              productId: item.productId,
+              productName: product.name,
+              qtySold: item.qty,
+              revenue,
+              cost,
+              profit,
+            });
+          }
+        }
+      }
+      
+      // Convert to array and sort by profit
+      const productProfitList = Array.from(productProfitMap.values())
+        .sort((a, b) => b.profit - a.profit);
+      
+      res.json({
+        totalRevenue,
+        totalCost,
+        totalProfit,
+        profitMargin: totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0,
+        salesCount: sales.length,
+        productProfits: productProfitList,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate profit report" });
     }
   });
 

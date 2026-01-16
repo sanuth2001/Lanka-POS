@@ -30,6 +30,7 @@ export const products = pgTable("products", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   price: real("price").notNull(),
+  costPrice: real("cost_price"),
   stockQty: integer("stock_qty").notNull(),
   image: text("image"),
   category: text("category"),
@@ -61,6 +62,7 @@ export const saleItems = pgTable("sale_items", {
   productId: integer("product_id").notNull(),
   qty: integer("qty").notNull(),
   unitPrice: real("unit_price").notNull(),
+  costPrice: real("cost_price"),
   lineTotal: real("line_total").notNull(),
   isFreeItem: integer("is_free_item").default(0),
 });
