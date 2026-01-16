@@ -36,10 +36,15 @@ The system manages four main entities:
 4. **Sales/SaleItems** - Transaction records with invoice numbers and line items
 
 ### Key Features
-- **Touch-Friendly POS Interface** - Tappable product grid with images for quick item selection
+- **Touch-Optimized POS Interface** - Large tappable product cards (140px+), category tabs for one-tap filtering, bulk quantity input dialog
+- **Dashboard** - Eye-catching gradient stat cards showing today's sales, invoices, inventory value, low stock alerts
+- **Hourly Sales Chart** - Visual bar chart showing sales by hour for timing/cashflow analysis
+- **Past Orders View** - Searchable order history with click-to-view invoice details
+- **Quick Price Update** - Tap any price in inventory to quickly update it (for daily price changes)
+- **Category Dropdown** - Easy category selection when adding/editing products
 - **Product Search & Filtering** - Search bar and category filter to handle 500+ products efficiently
 - **Inventory Management** - Full CRUD operations for products with low stock alerts
-- **Sidebar Navigation** - Easy switching between POS and Inventory pages
+- **Sidebar Navigation** - Easy switching between POS, Dashboard, and Inventory pages
 
 ### Build System
 - Development: Vite dev server with HMR proxied through Express
