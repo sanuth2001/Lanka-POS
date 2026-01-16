@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Plus, Pencil, Trash2, Package, Search, AlertTriangle, DollarSign } from "lucide-react";
+import { Plus, Pencil, Trash2, Package, Search, AlertTriangle, DollarSign, Tag } from "lucide-react";
 import type { Product } from "@shared/schema";
 
 function formatCurrency(amount: number): string {
@@ -43,6 +43,8 @@ export default function Inventory() {
   const [formData, setFormData] = useState<ProductFormData>(defaultFormData);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [quickPriceEdit, setQuickPriceEdit] = useState<{ id: number; price: string } | null>(null);
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
 
   const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -165,6 +167,14 @@ export default function Inventory() {
 
   const lowStockProducts = products.filter(p => p.stockQty < 10);
 
+  const handleAddNewCategory = () => {
+    if (newCategoryName.trim()) {
+      setFormData({ ...formData, category: newCategoryName.trim() });
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+    }
+  };
+
   const ProductFormFields = ({ isEdit = false }: { isEdit?: boolean }) => (
     <div className="space-y-4 py-4">
       <div className="space-y-2">
@@ -202,20 +212,61 @@ export default function Inventory() {
         </div>
       </div>
       <div className="space-y-2">
-        <Label>Category</Label>
-        <Select
-          value={formData.category}
-          onValueChange={(value) => setFormData({ ...formData, category: value })}
-        >
-          <SelectTrigger data-testid={isEdit ? "select-edit-product-category" : "select-product-category"} className="h-12 text-base">
-            <SelectValue placeholder="Select category" />
-          </SelectTrigger>
-          <SelectContent>
-            {allCategories.map((cat) => (
-              <SelectItem key={cat} value={cat} className="py-3 text-base">{cat}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center justify-between">
+          <Label>Category</Label>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowNewCategoryInput(!showNewCategoryInput)}
+            className="text-xs gap-1 h-7"
+            data-testid="button-toggle-new-category"
+          >
+            <Tag className="w-3 h-3" />
+            {showNewCategoryInput ? "Select Existing" : "Add New"}
+          </Button>
+        </div>
+        
+        {showNewCategoryInput ? (
+          <div className="flex gap-2">
+            <Input
+              data-testid="input-new-category"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder="Type new category name"
+              className="h-12 text-base flex-1"
+              onKeyDown={(e) => e.key === 'Enter' && handleAddNewCategory()}
+            />
+            <Button
+              type="button"
+              onClick={handleAddNewCategory}
+              className="h-12 px-4"
+              data-testid="button-add-new-category"
+            >
+              Add
+            </Button>
+          </div>
+        ) : (
+          <Select
+            value={formData.category}
+            onValueChange={(value) => setFormData({ ...formData, category: value })}
+          >
+            <SelectTrigger data-testid={isEdit ? "select-edit-product-category" : "select-product-category"} className="h-12 text-base">
+              <SelectValue placeholder="Select category" />
+            </SelectTrigger>
+            <SelectContent>
+              {allCategories.map((cat) => (
+                <SelectItem key={cat} value={cat} className="py-3 text-base">{cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        
+        {formData.category && (
+          <p className="text-sm text-muted-foreground">
+            Selected: <span className="font-medium text-primary">{formData.category}</span>
+          </p>
+        )}
       </div>
     </div>
   );
