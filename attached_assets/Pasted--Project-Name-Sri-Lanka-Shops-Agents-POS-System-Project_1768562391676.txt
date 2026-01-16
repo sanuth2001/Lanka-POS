@@ -1,0 +1,280 @@
+📌 Project Name
+
+Sri Lanka Shops & Agents POS System
+
+📌 Project Description
+
+Build a web-based POS system designed for Sri Lankan shops, distributors, and field agents. The system must support branches, agents, product inventory, invoice creation, LKR-based totals, and basic sales reporting.
+
+📌 Functional Requirements
+1. Master Data
+
+The system must manage:
+
+Shops
+
+id
+
+name
+
+city
+
+Agents
+
+id
+
+name
+
+phone
+
+shop_id (foreign key to shops)
+
+Products
+
+id
+
+name
+
+price (LKR)
+
+stock_qty
+
+2. Sales Module
+
+User must be able to:
+
+Select shop
+
+Select agent
+
+Add products + quantities
+
+Calculate invoice total
+
+Store invoice in SQLite
+
+Deduct product stock
+
+Invoice fields:
+
+Field	Type
+id	int
+invoice_no	string (format INV-<timestamp>)
+date	YYYY-MM-DD
+shop_id	FK
+agent_id	FK
+total_amount	LKR float
+
+Invoice item fields:
+
+Field	Type
+id	int
+sale_id	FK
+product_id	FK
+qty	int
+unit_price	float
+line_total	float
+3. Reporting
+
+System must show:
+
+Sales list (latest 50)
+
+With shop + agent names
+
+With total_amount + invoice_no + date
+
+📌 API Requirements (REST)
+
+Implement these endpoints:
+
+Health Check
+
+GET /api/health → {status:"ok"}
+
+Master Data
+
+GET /api/shops
+GET /api/agents
+GET /api/products
+
+Add new product:
+POST /api/products with JSON:
+
+{
+  "name": "Milk Powder 400g",
+  "price": 950,
+  "stock_qty": 40
+}
+
+Create Sale
+
+POST /api/sales with JSON:
+
+{
+  "shop_id": 1,
+  "agent_id": 2,
+  "items": [
+    { "product_id": 1, "qty": 2, "unit_price": 1200 },
+    { "product_id": 3, "qty": 1, "unit_price": 950 }
+  ]
+}
+
+
+Response format:
+
+{
+  "invoice_no": "INV-172839485",
+  "total_amount": 3350,
+  "currency": "LKR"
+}
+
+Sales List
+
+GET /api/sales → latest 50 invoices
+
+📌 Database Requirements
+
+Use SQLite (file-based) with schema:
+
+shops(id INTEGER PRIMARY KEY, name TEXT, city TEXT)
+agents(id INTEGER PRIMARY KEY, name TEXT, phone TEXT, shop_id INTEGER)
+products(id INTEGER PRIMARY KEY, name TEXT, price REAL, stock_qty INTEGER)
+sales(id INTEGER PRIMARY KEY, invoice_no TEXT, date TEXT, shop_id INTEGER, agent_id INTEGER, total_amount REAL)
+sale_items(id INTEGER PRIMARY KEY, sale_id INTEGER, product_id INTEGER, qty INTEGER, unit_price REAL, line_total REAL)
+
+📌 Seed Sample Data
+
+On first run, seed:
+
+shops:
+ - "Main Shop Colombo", "Colombo"
+ - "Kandy Branch", "Kandy"
+
+agents:
+ - "Nimal", "0771234567", Main Shop Colombo
+ - "Kumari", "0719876543", Kandy Branch
+
+products:
+ - "Rice 5kg", 1200, stock: 50
+ - "Sugar 1kg", 250, stock: 100
+ - "Milk Powder 400g", 950, stock: 40
+
+📌 Tech Stack Requirements
+
+Use:
+
+Node.js + Express (backend)
+
+SQLite (database)
+
+CORS
+
+Vanilla HTML + CSS + JS (frontend)
+
+Must run with Replit start button
+
+📌 Frontend Requirements
+
+Create a simple POS panel UI that includes:
+
+Shop dropdown
+
+Agent dropdown
+
+Product dropdown
+
+Qty input
+
+Add to invoice button
+
+Invoice line item table
+
+Total calculation
+
+Save Invoice button
+
+Confirm message on save
+
+📌 UI/UX Rules
+
+Must be mobile-friendly
+
+Use system UI fonts
+
+Use clean cards and tables
+
+Use no frameworks (no React, no Tailwind for now)
+
+📌 App Behavior Rules
+
+Invoice total = sum of line_total
+
+line_total = qty * unit_price
+
+Deduct stock after sale
+
+Invoice date = YYYY-MM-DD
+
+Invoice number format: INV-<unix_timestamp>
+
+Currency always LKR
+
+📌 Project Structure Output
+
+Generate this structure:
+
+/public
+  index.html
+  style.css
+  app.js
+
+index.js
+package.json
+pos.db (auto created)
+
+📌 package.json Requirements
+
+Dependencies:
+
+express
+sqlite3
+cors
+
+📌 Instructions to Run
+
+Replit AI must include a final section that explains:
+
+How to install dependencies
+
+How to run the server
+
+How to open the UI
+
+Where the database file is stored
+
+📌 Restrictions
+
+Do not use Typescript
+
+Do not use MongoDB
+
+Do not use React
+
+Do not use Vue
+
+Do not use authentication now
+
+Do not require external internet for DB
+
+📌 Final Output Expectation
+
+The AI must generate:
+
+✔ package.json
+✔ index.js backend server
+✔ public/index.html UI
+✔ public/app.js client logic
+✔ public/style.css UI styling
+✔ Seeded pos.db (auto created)
+✔ Instructions for running
