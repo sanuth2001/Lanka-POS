@@ -32,7 +32,7 @@ Preferred communication style: Simple, everyday language.
 The system manages four main entities:
 1. **Shops** - Business locations with name and city
 2. **Agents** - Field representatives linked to shops
-3. **Products** - Inventory items with price (LKR) and stock quantity
+3. **Products** - Inventory items with price (LKR), stock quantity, and optional image key
 4. **Sales/SaleItems** - Transaction records with invoice numbers and line items
 
 ### Build System
