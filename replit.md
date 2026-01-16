@@ -32,8 +32,14 @@ Preferred communication style: Simple, everyday language.
 The system manages four main entities:
 1. **Shops** - Business locations with name and city
 2. **Agents** - Field representatives linked to shops
-3. **Products** - Inventory items with price (LKR), stock quantity, and optional image key
+3. **Products** - Inventory items with price (LKR), stock quantity, optional image key, and category
 4. **Sales/SaleItems** - Transaction records with invoice numbers and line items
+
+### Key Features
+- **Touch-Friendly POS Interface** - Tappable product grid with images for quick item selection
+- **Product Search & Filtering** - Search bar and category filter to handle 500+ products efficiently
+- **Inventory Management** - Full CRUD operations for products with low stock alerts
+- **Sidebar Navigation** - Easy switching between POS and Inventory pages
 
 ### Build System
 - Development: Vite dev server with HMR proxied through Express
